@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PengajuanBantuan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PengajuanBantuanController extends Controller
@@ -27,6 +28,8 @@ class PengajuanBantuanController extends Controller
      */
     public function show(PengajuanBantuan $pengajuanBantuan)
     {
+        $pengajuanBantuan->load('riwayat');
+
         return view(
             'admin.pengajuan-bantuan.show',
             compact('pengajuanBantuan')
@@ -47,28 +50,25 @@ class PengajuanBantuanController extends Controller
             default => null,
         };
 
-        // Jenis dokumen tidak valid
         if (!$dokumen) {
             abort(404, 'Dokumen tidak ditemukan.');
         }
 
-        // Cek apakah file benar-benar ada
         if (!Storage::disk('public')->exists($dokumen)) {
             abort(404, 'File dokumen tidak ditemukan.');
         }
 
-        // Tampilkan file langsung di browser
         return Storage::disk('public')->response($dokumen);
     }
 
     /**
-     * Memperbarui status pengajuan.
+     * Memperbarui status dan mencatat riwayat pengajuan.
      */
     public function verifikasi(
         Request $request,
         PengajuanBantuan $pengajuanBantuan
     ) {
-        $request->validate([
+        $validated = $request->validate([
             'status' => [
                 'required',
                 'in:Diverifikasi,Disetujui,Ditolak',
@@ -81,10 +81,22 @@ class PengajuanBantuanController extends Controller
             ],
         ]);
 
-        $pengajuanBantuan->update([
-            'status' => $request->status,
-            'catatan_petugas' => $request->keterangan,
-        ]);
+        DB::transaction(function () use (
+            $validated,
+            $pengajuanBantuan
+        ) {
+            // Perbarui status pengajuan.
+            $pengajuanBantuan->update([
+                'status' => $validated['status'],
+                'catatan_petugas' => $validated['keterangan'] ?? null,
+            ]);
+
+            // Catat perubahan status ke riwayat.
+            $pengajuanBantuan->riwayat()->create([
+                'status' => $validated['status'],
+                'keterangan' => $validated['keterangan'] ?? null,
+            ]);
+        });
 
         return redirect()
             ->route(

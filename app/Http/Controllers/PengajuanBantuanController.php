@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\PengajuanBantuan;
 use App\Models\PengajuanLayanan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PengajuanBantuanController extends Controller
 {
@@ -22,9 +24,9 @@ class PengajuanBantuanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nik' => 'required|string|max:20',
+            'nik' => 'required|string|size:16',
             'nama_lengkap' => 'required|string|max:255',
-            'nomor_kk' => 'required|string|max:20',
+            'nomor_kk' => 'required|string|size:16',
             'nomor_hp' => 'required|string|max:20',
             'alamat' => 'required|string',
             'desa_kelurahan' => 'required|string|max:255',
@@ -37,8 +39,6 @@ class PengajuanBantuanController extends Controller
             'sumber_listrik' => 'required|string|max:255',
             'daya_listrik' => 'required|string|max:255',
 
-            'penghasilan' => 'nullable|string|max:255',
-            'jumlah_anggota_keluarga' => 'nullable|integer',
             'alasan_pengajuan' => 'required|string',
 
             'dokumen_ktp' => 'required|file|mimes:pdf,jpg,jpeg,png|max:2048',
@@ -46,47 +46,57 @@ class PengajuanBantuanController extends Controller
             'dokumen_pendukung' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        /*
-         * Upload dokumen KTP
-         */
-        if ($request->hasFile('dokumen_ktp')) {
-            $validated['dokumen_ktp'] =
-                $request->file('dokumen_ktp')
-                    ->store('dokumen-pengajuan','public');
+        $uploadedFiles = [];
+
+        try {
+            $pengajuan = DB::transaction(function () use (
+                $request,
+                $validated,
+                &$uploadedFiles
+            ) {
+                // Upload dokumen pengajuan.
+                foreach ([
+                    'dokumen_ktp',
+                    'dokumen_kk',
+                    'dokumen_pendukung',
+                ] as $field) {
+                    if ($request->hasFile($field)) {
+                        $path = $request->file($field)
+                            ->store('dokumen-pengajuan', 'public');
+
+                        $validated[$field] = $path;
+                        $uploadedFiles[] = $path;
+                    }
+                }
+
+                // Status awal pengajuan.
+                $validated['status'] = 'Menunggu Verifikasi';
+
+                // Simpan data pengajuan.
+                $pengajuan = PengajuanBantuan::create($validated);
+
+                // Simpan riwayat awal pengajuan.
+                $pengajuan->riwayat()->create([
+                    'status' => $pengajuan->status,
+                    'keterangan' => 'Pengajuan bantuan berhasil dikirim.',
+                ]);
+
+                return $pengajuan;
+            });
+
+            return view(
+                'pengajuan-bantuan.berhasil',
+                compact('pengajuan')
+            );
+
+        } catch (\Throwable $e) {
+            // Hapus file jika penyimpanan database gagal.
+            foreach ($uploadedFiles as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $e;
         }
-
-        /*
-         * Upload dokumen KK
-         */
-        if ($request->hasFile('dokumen_kk')) {
-            $validated['dokumen_kk'] =
-                $request->file('dokumen_kk')
-                    ->store('dokumen-pengajuan','public');
-        }
-
-        /*
-         * Upload dokumen pendukung
-         */
-        if ($request->hasFile('dokumen_pendukung')) {
-            $validated['dokumen_pendukung'] =
-                $request->file('dokumen_pendukung')
-                    ->store('dokumen-pengajuan','public');
-        }
-
-        /*
-         * Status awal pengajuan bantuan
-         */
-        $validated['status'] = 'Menunggu Verifikasi';
-
-        /*
-         * Simpan pengajuan bantuan
-         */
-        $pengajuan = PengajuanBantuan::create($validated);
-
-        return view(
-            'pengajuan-bantuan.berhasil',
-            compact('pengajuan')
-        );
     }
 
     /**
@@ -100,7 +110,7 @@ class PengajuanBantuanController extends Controller
     /**
      * Menampilkan hasil cek status.
      *
-     * Cek Status dapat digunakan untuk:
+     * Dapat digunakan untuk:
      * - Bantuan Listrik
      * - Layanan Online
      */
@@ -112,14 +122,7 @@ class PengajuanBantuanController extends Controller
 
         $nomorPengajuan = trim($request->nomor_pengajuan);
 
-        /*
-         * ==========================================
-         * LAYANAN ONLINE
-         * ==========================================
-         *
-         * Nomor Layanan Online menggunakan format:
-         * LO-XXXXXXXX
-         */
+        // Pengecekan pengajuan layanan online.
         if (str_starts_with(strtoupper($nomorPengajuan), 'LO-')) {
 
             $pengajuanLayanan = PengajuanLayanan::with(
@@ -135,25 +138,13 @@ class PengajuanBantuanController extends Controller
             );
         }
 
-        /*
-         * ==========================================
-         * BANTUAN LISTRIK
-         * ==========================================
-         *
-         * Nomor selain LO- dianggap sebagai
-         * nomor pengajuan Bantuan Listrik.
-         */
+        // Pengecekan pengajuan bantuan listrik.
         $pengajuan = PengajuanBantuan::where(
             'nomor_pengajuan',
             $nomorPengajuan
         )->first();
 
-        /*
-         * Ambil riwayat/status terbaru.
-         *
-         * Bagian ini tetap digunakan untuk
-         * pengajuan Bantuan Listrik.
-         */
+        // Ambil riwayat terbaru.
         $riwayatTerbaru = null;
 
         if ($pengajuan) {

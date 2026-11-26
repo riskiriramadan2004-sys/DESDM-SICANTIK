@@ -10,6 +10,7 @@ class PengajuanBantuan extends Model
     protected $table = 'pengajuan_bantuan';
 
     protected $fillable = [
+        'nomor_pengajuan',
         'nik',
         'nama_lengkap',
         'nomor_kk',
@@ -23,23 +24,18 @@ class PengajuanBantuan extends Model
         'kondisi_rumah',
         'sumber_listrik',
         'daya_listrik',
-        'penghasilan',
-        'jumlah_anggota_keluarga',
         'alasan_pengajuan',
         'dokumen_ktp',
         'dokumen_kk',
         'dokumen_pendukung',
         'status',
-        'nomor_pengajuan',
         'catatan_petugas',
     ];
 
     protected static function booted()
     {
         static::creating(function ($pengajuan) {
-
             if (empty($pengajuan->nomor_pengajuan)) {
-
                 $tanggal = now()->format('Ymd');
 
                 $jumlahHariIni = self::whereDate(
@@ -64,9 +60,6 @@ class PengajuanBantuan extends Model
         });
     }
 
-    /**
-     * Relasi ke riwayat pengajuan.
-     */
     public function riwayat(): HasMany
     {
         return $this->hasMany(
