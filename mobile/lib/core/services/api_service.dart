@@ -1,16 +1,25 @@
+
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
+  // KONFIGURASI IP ANDROID
+  // Default tetap menggunakan IP lama milik teman.
+  // IP dapat diganti melalui --dart-define saat menjalankan aplikasi.
+  static const String _androidHost = String.fromEnvironment(
+    'API_HOST',
+    defaultValue: '192.168.1.22',
+  );
+
   // OTOMATIS MEMILIH ALAMAT API
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://127.0.0.1:8000/api';
     }
 
-    return 'http://192.168.1.22:8000/api';
+    return 'http://$_androidHost:8000/api';
   }
 
   static const String _tokenKey = 'auth_token';
@@ -61,6 +70,8 @@ class ApiService {
             'Email, password, atau hak akses tidak valid.',
       };
     } catch (e) {
+      debugPrint('LOGIN API ERROR: $e');
+
       return {
         'success': false,
         'message': 'Tidak dapat terhubung ke server Laravel.',
@@ -128,6 +139,7 @@ class ApiService {
 
       return null;
     } catch (e) {
+      debugPrint('GET USER API ERROR: $e');
       return null;
     }
   }
@@ -165,6 +177,7 @@ class ApiService {
 
       return false;
     } catch (e) {
+      debugPrint('LOGOUT API ERROR: $e');
       return false;
     }
   }
