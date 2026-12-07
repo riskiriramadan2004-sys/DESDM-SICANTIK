@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -25,13 +27,104 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final result = await ApiService.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        final user = result['user'];
+        final role = user?['role'];
+        final name = user?['name'] ?? 'Admin';
+
+        String? destination;
+
+        switch (role) {
+          case 'super_admin':
+            destination = '/admin/super';
+            break;
+
+          case 'admin_informasi':
+            destination = '/admin/informasi';
+            break;
+
+          case 'admin_pengaduan':
+            destination = '/admin/pengaduan';
+            break;
+
+          case 'admin_bantuan':
+            destination = '/admin/bantuan';
+            break;
+
+          case 'admin_layanan':
+            destination = '/admin/layanan';
+            break;
+        }
+
+        if (destination == null) {
+          await ApiService.clearSession();
+
+          if (!mounted) return;
+
+          setState(() {
+            _isLoading = false;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Role akun tidak dikenali.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Selamat datang, $name!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        context.go(destination);
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] ?? 'Login gagal. Silakan coba lagi.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Autentikasi admin belum terhubung dengan server.',
+            'Tidak dapat terhubung ke server. Periksa koneksi API.',
           ),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -45,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: AppColors.charcoal,
         title: const Text('Login Administrator'),
         leading: IconButton(
-          onPressed: () => context.go('/home'),
+          onPressed: _isLoading ? null : () => context.go('/home'),
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Kembali',
         ),
@@ -113,6 +206,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    enabled: !_isLoading,
                     decoration: const InputDecoration(
                       hintText: 'Masukkan email admin',
                       prefixIcon: Icon(
@@ -148,6 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
+                    enabled: !_isLoading,
                     decoration: InputDecoration(
                       hintText: 'Masukkan password',
                       prefixIcon: const Icon(
@@ -160,11 +255,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
+                        onPressed: _isLoading
+                            ? null
+                            : () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
                       ),
                     ),
                     validator: (value) {
@@ -179,8 +276,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 28),
 
                   ElevatedButton(
-                    onPressed: _login,
-                    child: const Text('Masuk sebagai Admin'),
+                    onPressed: _isLoading ? null : _login,
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Masuk sebagai Admin'),
                   ),
 
                   const SizedBox(height: 24),
