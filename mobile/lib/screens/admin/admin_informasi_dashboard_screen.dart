@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/api_service.dart';
 import '../../widgets/admin/admin_dashboard_layout.dart';
+import '../informasi/admin_informasi_screen.dart';
 
 class AdminInformasiDashboardScreen extends StatefulWidget {
   const AdminInformasiDashboardScreen({super.key});
@@ -25,6 +27,7 @@ class _AdminInformasiDashboardScreenState
     _checkAccess();
   }
 
+  // Pengecekan akses admin tetap dipertahankan.
   Future<void> _checkAccess() async {
     final user = await ApiService.getUser();
 
@@ -45,6 +48,16 @@ class _AdminInformasiDashboardScreenState
     });
   }
 
+  // Navigasi menuju halaman pengelolaan informasi.
+  void _openKelolaInformasi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AdminInformasiScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -63,16 +76,17 @@ class _AdminInformasiDashboardScreenState
       role: 'Admin Informasi',
       roleIcon: Icons.article_rounded,
       selectedIndex: 0,
-      menuItems: const [
-        AdminMenuItem(
+      menuItems: [
+        const AdminMenuItem(
           label: 'Dashboard',
           icon: Icons.dashboard_rounded,
         ),
         AdminMenuItem(
           label: 'Kelola Informasi',
           icon: Icons.article_rounded,
+          onTap: _openKelolaInformasi,
         ),
-        AdminMenuItem(
+        const AdminMenuItem(
           label: 'Data Pegawai',
           icon: Icons.people_alt_rounded,
         ),
@@ -121,13 +135,16 @@ class _AdminInformasiDashboardScreenState
 
           const SizedBox(height: 14),
 
+          // Kartu Kelola Informasi sekarang dapat diklik.
           _buildMenuCard(
             title: 'Kelola Informasi',
             description:
                 'Tambah, ubah, hapus, dan kelola publikasi informasi SICANTIK.',
             icon: Icons.article_rounded,
+            onTap: _openKelolaInformasi,
           ),
 
+          // Data Pegawai belum dihubungkan.
           _buildMenuCard(
             title: 'Data Pegawai',
             description:
@@ -188,62 +205,70 @@ class _AdminInformasiDashboardScreenState
     required String title,
     required String description,
     required IconData icon,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: AppColors.white,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.softCopper,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              color: AppColors.copperDark,
-              size: 24,
-            ),
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: AppColors.line),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.charcoal,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.softCopper,
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  description,
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    height: 1.5,
-                    color: AppColors.muted,
-                  ),
+                child: Icon(
+                  icon,
+                  color: AppColors.copperDark,
+                  size: 24,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.charcoal,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      description,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        height: 1.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 15,
+                color: AppColors.muted,
+              ),
+            ],
           ),
-          const Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 15,
-            color: AppColors.muted,
-          ),
-        ],
+        ),
       ),
     );
   }

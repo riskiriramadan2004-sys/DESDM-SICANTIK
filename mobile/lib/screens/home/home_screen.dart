@@ -217,13 +217,14 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
 
+      // Navigasi bawah
       bottomNavigationBar: NavigationBar(
         selectedIndex: 0,
         onDestinationSelected: (index) {
           if (index == 0) {
             context.go('/home');
           } else if (index == 1) {
-            _showComingSoon(context, 'Informasi');
+            context.go('/informasi');
           } else if (index == 2) {
             _showComingSoon(context, 'Profil');
           }
@@ -277,12 +278,18 @@ class _ServiceCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Halaman $title sedang dikembangkan.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+          if (title == 'Informasi') {
+            context.go('/informasi');
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Halaman $title sedang dikembangkan.',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         },
         child: Padding(
           padding: const EdgeInsets.all(15),
