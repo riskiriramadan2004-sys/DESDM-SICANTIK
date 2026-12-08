@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,7 @@ class AdminDashboardLayout extends StatelessWidget {
   final List<AdminMenuItem> menuItems;
   final int selectedIndex;
   final Widget child;
+  final bool showBackButton;
 
   const AdminDashboardLayout({
     super.key,
@@ -23,6 +25,7 @@ class AdminDashboardLayout extends StatelessWidget {
     required this.menuItems,
     required this.selectedIndex,
     required this.child,
+    this.showBackButton = false,
   });
 
   Future<void> _logout(BuildContext context) async {
@@ -102,9 +105,10 @@ class AdminDashboardLayout extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: MediaQuery.of(context).size.width < 800
-          ? _buildBottomNavigation(context)
-          : null,
+      bottomNavigationBar:
+          MediaQuery.of(context).size.width < 800
+              ? _buildBottomNavigation(context)
+              : null,
     );
   }
 
@@ -119,6 +123,23 @@ class AdminDashboardLayout extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (showBackButton) ...[
+            IconButton(
+              tooltip: 'Kembali',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/admin/pengaduan');
+                }
+              },
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.white,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
           Container(
             width: 42,
             height: 42,
@@ -173,15 +194,6 @@ class AdminDashboardLayout extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          IconButton(
-            tooltip: 'Logout',
-            onPressed: () => _logout(context),
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: AppColors.white,
             ),
           ),
         ],
@@ -257,7 +269,9 @@ class AdminDashboardLayout extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 5),
       decoration: BoxDecoration(
-        color: selected ? AppColors.softCopper : Colors.transparent,
+        color: selected
+            ? AppColors.softCopper
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
       ),
       child: ListTile(
@@ -265,14 +279,20 @@ class AdminDashboardLayout extends StatelessWidget {
         leading: Icon(
           item.icon,
           size: 20,
-          color: selected ? AppColors.copper : AppColors.muted,
+          color: selected
+              ? AppColors.copper
+              : AppColors.muted,
         ),
         title: Text(
           item.label,
           style: GoogleFonts.inter(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.copperDark : AppColors.charcoal,
+            fontWeight: selected
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: selected
+                ? AppColors.copperDark
+                : AppColors.charcoal,
           ),
         ),
         onTap: item.onTap,
