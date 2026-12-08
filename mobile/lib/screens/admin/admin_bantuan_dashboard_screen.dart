@@ -63,18 +63,21 @@ class _AdminBantuanDashboardScreenState
       role: 'Admin Bantuan',
       roleIcon: Icons.volunteer_activism_rounded,
       selectedIndex: 0,
-      menuItems: const [
+      menuItems: [
         AdminMenuItem(
           label: 'Dashboard',
           icon: Icons.dashboard_rounded,
+          onTap: () => context.go('/admin/bantuan'),
         ),
         AdminMenuItem(
           label: 'Pengajuan Bantuan',
           icon: Icons.assignment_rounded,
+          onTap: () => context.go('/admin/bantuan/daftar'),
         ),
         AdminMenuItem(
           label: 'Monitoring Bantuan',
           icon: Icons.analytics_rounded,
+          onTap: () => context.go('/admin/bantuan/monitoring'),
         ),
       ],
       child: _buildDashboardContent(),
@@ -126,6 +129,7 @@ class _AdminBantuanDashboardScreenState
             description:
                 'Lihat dan periksa pengajuan bantuan yang disampaikan masyarakat.',
             icon: Icons.assignment_rounded,
+            onTap: () => context.go('/admin/bantuan/daftar'),
           ),
 
           _buildMenuCard(
@@ -133,6 +137,7 @@ class _AdminBantuanDashboardScreenState
             description:
                 'Periksa data pemohon dan kelengkapan dokumen pengajuan.',
             icon: Icons.description_rounded,
+            onTap: () => context.go('/admin/bantuan/daftar'),
           ),
 
           _buildMenuCard(
@@ -140,6 +145,7 @@ class _AdminBantuanDashboardScreenState
             description:
                 'Kelola proses pemeriksaan dan tindak lanjut pengajuan bantuan.',
             icon: Icons.fact_check_rounded,
+            onTap: () => context.go('/admin/bantuan/daftar'),
           ),
 
           _buildMenuCard(
@@ -147,6 +153,7 @@ class _AdminBantuanDashboardScreenState
             description:
                 'Pantau perkembangan proses bantuan yang telah diajukan.',
             icon: Icons.analytics_rounded,
+            onTap: () => context.go('/admin/bantuan/monitoring'),
           ),
 
           const SizedBox(height: 18),
@@ -202,62 +209,67 @@ class _AdminBantuanDashboardScreenState
     required String title,
     required String description,
     required IconData icon,
+    required VoidCallback onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.softCopper,
-              borderRadius: BorderRadius.circular(11),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.softCopper,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(
+                icon,
+                color: AppColors.copperDark,
+                size: 24,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.copperDark,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.charcoal,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.charcoal,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  description,
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    height: 1.5,
-                    color: AppColors.muted,
+                  const SizedBox(height: 5),
+                  Text(
+                    description,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      height: 1.5,
+                      color: AppColors.muted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 15,
-            color: AppColors.muted,
-          ),
-        ],
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 15,
+              color: AppColors.muted,
+            ),
+          ],
+        ),
       ),
     );
   }

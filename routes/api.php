@@ -68,7 +68,6 @@ Route::middleware(['auth:sanctum', 'role:super_admin,admin_pengaduan'])
         Route::get('/pengaduan/{id}', [PengaduanController::class, 'adminShow']);
         Route::put('/pengaduan/{id}', [PengaduanController::class, 'adminUpdate']);
 
-        // Menghapus pengaduan dari Monitoring Flutter.
         Route::delete('/pengaduan/{id}', [PengaduanController::class, 'adminDestroy']);
     });
 
@@ -88,8 +87,18 @@ Route::middleware(['auth:sanctum', 'role:super_admin,admin_bantuan'])
     ->prefix('admin')
     ->group(function () {
         Route::get('/pengajuan-bantuan', [BantuanController::class, 'adminIndex']);
+
         Route::get('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminShow']);
+
+        // Preview dokumen PDF, JPG, JPEG, dan PNG.
+        Route::get(
+            '/pengajuan-bantuan/{id}/dokumen/{jenis}',
+            [BantuanController::class, 'adminPreviewDocument']
+        );
+
         Route::put('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminUpdate']);
+
+        Route::delete('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminDestroy']);
     });
 
 // ==========================================

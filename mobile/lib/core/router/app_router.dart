@@ -1,4 +1,3 @@
-
 import 'package:go_router/go_router.dart';
 
 import '../../models/informasi/information_model.dart';
@@ -18,6 +17,11 @@ import '../../screens/admin/pengaduan/pilih_pengaduan_screen.dart';
 import '../../screens/admin/pengaduan/detail_pengaduan_screen.dart';
 import '../../screens/admin/pengaduan/pembaruan_status_screen.dart';
 import '../../screens/admin/pengaduan/monitoring_pengaduan_screen.dart';
+import '../../screens/admin/admin_bantuan_dashboard_screen.dart';
+import '../../screens/admin/bantuan/daftar_pengajuan_bantuan_screen.dart';
+import '../../screens/admin/bantuan/detail_pengajuan_bantuan_screen.dart';
+import '../../screens/admin/bantuan/verifikasi_bantuan_screen.dart';
+import '../../screens/admin/bantuan/monitoring_bantuan_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -117,6 +121,54 @@ class AppRouter {
         name: 'monitoring-pengaduan',
         builder: (context, state) =>
             const MonitoringPengaduanScreen(),
+      ),
+
+            // =========================
+      // MODUL BANTUAN
+      // =========================
+
+      // Dashboard Admin Bantuan
+      GoRoute(
+        path: '/admin/bantuan',
+        name: 'admin-bantuan',
+        builder: (context, state) =>
+            const AdminBantuanDashboardScreen(),
+      ),
+
+      // Daftar Pengajuan Bantuan
+      GoRoute(
+        path: '/admin/bantuan/daftar',
+        name: 'daftar-pengajuan-bantuan',
+        builder: (context, state) =>
+            const DaftarPengajuanBantuanScreen(),
+      ),
+
+      // Detail Pengajuan Bantuan
+      GoRoute(
+        path: '/admin/bantuan/detail/:id',
+        name: 'detail-pengajuan-bantuan',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return DetailPengajuanBantuanScreen(pengajuanId: id);
+        },
+      ),
+
+      // Verifikasi Bantuan
+      GoRoute(
+        path: '/admin/bantuan/verifikasi/:id',
+        name: 'verifikasi-bantuan',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return VerifikasiBantuanScreen(pengajuanId: id);
+        },
+      ),
+
+      // Monitoring Bantuan
+      GoRoute(
+        path: '/admin/bantuan/monitoring',
+        name: 'monitoring-bantuan',
+        builder: (context, state) =>
+            const MonitoringBantuanScreen(),
       ),
     ],
   );

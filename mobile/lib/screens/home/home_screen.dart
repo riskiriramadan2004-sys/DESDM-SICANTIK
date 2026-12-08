@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../pengaduan/form_pengaduan_screen.dart';
 import '../pengaduan/cek_status_pengaduan_screen.dart';
+import '../bantuan/form_pengajuan_bantuan_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -299,6 +299,14 @@ class _ServiceCard extends StatelessWidget {
               MaterialPageRoute(
                 builder: (context) =>
                     const CekStatusPengaduanScreen(),
+              ),
+            );
+          } else if (title == 'Bantuan') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    const FormPengajuanBantuanScreen(),
               ),
             );
           } else {
