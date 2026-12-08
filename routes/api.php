@@ -67,6 +67,9 @@ Route::middleware(['auth:sanctum', 'role:super_admin,admin_pengaduan'])
         Route::get('/pengaduan', [PengaduanController::class, 'adminIndex']);
         Route::get('/pengaduan/{id}', [PengaduanController::class, 'adminShow']);
         Route::put('/pengaduan/{id}', [PengaduanController::class, 'adminUpdate']);
+
+        // Menghapus pengaduan dari Monitoring Flutter.
+        Route::delete('/pengaduan/{id}', [PengaduanController::class, 'adminDestroy']);
     });
 
 // ==========================================

@@ -156,4 +156,30 @@ class PengaduanController extends Controller
             'data' => $pengaduan->fresh(),
         ]);
     }
+
+    /**
+     * ADMIN: Menghapus pengaduan.
+     */
+    public function adminDestroy(string $id): JsonResponse
+    {
+        $pengaduan = Pengaduan::findOrFail($id);
+
+        // Menghapus foto jika tersedia.
+        if ($pengaduan->foto) {
+            Storage::disk('public')->delete($pengaduan->foto);
+        }
+
+        // Menghapus dokumen jika tersedia.
+        if ($pengaduan->dokumen) {
+            Storage::disk('public')->delete($pengaduan->dokumen);
+        }
+
+        // Menghapus data pengaduan.
+        $pengaduan->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengaduan berhasil dihapus.',
+        ]);
+    }
 }

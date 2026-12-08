@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../pengaduan/form_pengaduan_screen.dart';
+import '../pengaduan/cek_status_pengaduan_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -11,7 +13,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       appBar: AppBar(
         backgroundColor: AppColors.charcoal,
         automaticallyImplyLeading: false,
@@ -168,6 +169,11 @@ class HomeScreen extends StatelessWidget {
                   description: 'Sampaikan pengaduan',
                 ),
                 _ServiceCard(
+                  icon: Icons.manage_search,
+                  title: 'Cek Status',
+                  description: 'Pantau status pengaduan Anda',
+                ),
+                _ServiceCard(
                   icon: Icons.electrical_services_outlined,
                   title: 'Bantuan',
                   description: 'Pengajuan bantuan kelistrikan',
@@ -280,15 +286,23 @@ class _ServiceCard extends StatelessWidget {
         onTap: () {
           if (title == 'Informasi') {
             context.go('/informasi');
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Halaman $title sedang dikembangkan.',
-                ),
-                behavior: SnackBarBehavior.floating,
+          } else if (title == 'Pengaduan') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const FormPengaduanScreen(),
               ),
             );
+          } else if (title == 'Cek Status') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    const CekStatusPengaduanScreen(),
+              ),
+            );
+          } else {
+            _showComingSoon(context, title);
           }
         },
         child: Padding(
@@ -330,6 +344,18 @@ class _ServiceCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  static void _showComingSoon(
+    BuildContext context,
+    String feature,
+  ) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Halaman $feature sedang dikembangkan.'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
