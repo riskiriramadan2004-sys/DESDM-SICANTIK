@@ -63,18 +63,27 @@ class _AdminLayananDashboardScreenState
       role: 'Admin Layanan',
       roleIcon: Icons.support_agent_rounded,
       selectedIndex: 0,
-      menuItems: const [
+      menuItems: [
         AdminMenuItem(
           label: 'Dashboard',
           icon: Icons.dashboard_rounded,
+          onTap: () {
+                context.go('/admin/layanan');
+           },
         ),
         AdminMenuItem(
           label: 'Data Layanan',
           icon: Icons.miscellaneous_services_rounded,
+          onTap: () {
+            context.go('/admin/layanan/daftar');
+          },
         ),
         AdminMenuItem(
           label: 'Monitoring Layanan',
           icon: Icons.analytics_rounded,
+          onTap: () {
+            context.go('/admin/layanan/monitoring');
+          },
         ),
       ],
       child: _buildDashboardContent(),
@@ -126,6 +135,9 @@ class _AdminLayananDashboardScreenState
             description:
                 'Lihat dan kelola informasi layanan yang tersedia bagi masyarakat.',
             icon: Icons.miscellaneous_services_rounded,
+            onTap: () {
+              context.push('/admin/layanan/daftar');
+            },  
           ),
 
           _buildMenuCard(
@@ -133,6 +145,9 @@ class _AdminLayananDashboardScreenState
             description:
                 'Siapkan penambahan informasi layanan baru pada sistem.',
             icon: Icons.add_business_rounded,
+            onTap: () {
+              context.push('/admin/layanan/tambah');
+            },
           ),
 
           _buildMenuCard(
@@ -140,6 +155,9 @@ class _AdminLayananDashboardScreenState
             description:
                 'Periksa informasi, persyaratan, dan detail layanan.',
             icon: Icons.edit_document,
+              onTap: () {
+                context.go('/admin/informasi');
+              },
           ),
 
           _buildMenuCard(
@@ -147,7 +165,10 @@ class _AdminLayananDashboardScreenState
             description:
                 'Pantau aktivitas dan perkembangan layanan masyarakat.',
             icon: Icons.analytics_rounded,
-          ),
+              onTap: () {
+                context.go('/admin/layanan/monitoring');
+              },  
+            ),
 
           const SizedBox(height: 18),
 
@@ -198,12 +219,17 @@ class _AdminLayananDashboardScreenState
     );
   }
 
-  Widget _buildMenuCard({
-    required String title,
-    required String description,
-    required IconData icon,
-  }) {
-    return Container(
+
+Widget _buildMenuCard({
+  required String title,
+  required String description,
+  required IconData icon,
+  VoidCallback? onTap,
+}) {
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(13),
+    child: Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(17),
@@ -259,8 +285,10 @@ class _AdminLayananDashboardScreenState
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   Widget _buildInfoCard() {
     return Container(

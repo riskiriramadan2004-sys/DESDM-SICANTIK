@@ -11,6 +11,11 @@ import '../../screens/admin/super_admin_dashboard_screen.dart';
 import '../../screens/admin/admin_informasi_dashboard_screen.dart';
 import '../../screens/admin/admin_pengaduan_dashboard_screen.dart';
 import '../../screens/admin/admin_layanan_dashboard_screen.dart';
+import '../../screens/admin/layanan/daftar_pengajuan_layanan_screen.dart';
+import '../../screens/admin/layanan/detail_pengajuan_layanan_screen.dart';
+import '../../screens/admin/layanan/pembaruan_pengajuan_layanan_screen.dart';
+import '../../screens/admin/layanan/monitoring_layanan_screen.dart';
+import '../../screens/admin/layanan/tambah_layanan_screen.dart';
 
 import '../../screens/admin/pengaduan/daftar_pengaduan_screen.dart';
 import '../../screens/admin/pengaduan/pilih_pengaduan_screen.dart';
@@ -76,6 +81,41 @@ class AppRouter {
         builder: (context, state) =>
             const AdminLayananDashboardScreen(),
       ),
+
+      GoRoute(
+        path: '/admin/layanan/daftar',
+        name: 'daftar-pengajuan-layanan',
+        builder: (context, state) =>
+            const DaftarPengajuanLayananScreen(),
+        ),
+      
+      GoRoute(
+        path: '/admin/layanan/detail/:id',
+        name: 'detail-pengajuan-layanan',
+        builder: (context, state) {
+            final id = int.parse(state.pathParameters['id']!);
+            return DetailPengajuanLayananScreen(pengajuanId: id);
+           },
+          ),
+      GoRoute(
+        path: '/admin/layanan/pembaruan/:id',
+        name: 'pembaruan-pengajuan-layanan',
+        builder: (context, state) {
+            final id = int.parse(state.pathParameters['id']!);
+            return PembaruanPengajuanLayananScreen(pengajuanId: id);
+          },
+        ),
+      GoRoute(
+        path: '/admin/layanan/monitoring',
+        name: 'monitoring-layanan',
+        builder: (context, state) =>
+          const MonitoringLayananScreen(),
+        ),      
+        GoRoute(
+          path: '/admin/layanan/tambah',
+          name: 'tambah-layanan',
+          builder: (context, state) => const TambahLayananScreen(),
+        ),
 
       // Daftar Pengaduan
       GoRoute(

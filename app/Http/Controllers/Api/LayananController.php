@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Layanan;
+use App\Models\BidangLayanan;
 use App\Models\PengajuanLayanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,17 +35,112 @@ class LayananController extends Controller
      * PUBLIK: Menampilkan detail layanan.
      */
     public function show(string $id): JsonResponse
-    {
-        $layanan = Layanan::with('bidangLayanan')
-            ->where('status', true)
-            ->findOrFail($id);
+{
+    $layanan = Layanan::with('bidangLayanan')
+        ->where('status', true)
+        ->findOrFail($id);
 
+    return response()->json([
+        'success' => true,
+        'message' => 'Detail layanan berhasil diambil.',
+        'data' => $layanan,
+    ]);
+}
+
+    public function masterIndex(): JsonResponse
+{
+    $layanans = Layanan::with('bidangLayanan')
+        ->orderBy('created_at', 'desc')
+        ->paginate(10);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Data master layanan berhasil diambil.',
+        'data' => $layanans,
+    ]);
+}
+public function bidangIndex(): JsonResponse
+{
+    $bidangLayanans = BidangLayanan::where('status', true)
+        ->orderBy('nama', 'asc')
+        ->get();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Data bidang layanan berhasil diambil.',
+        'data' => $bidangLayanans,
+    ]);
+}
+public function masterStore(Request $request): JsonResponse
+{
+    $validated = $request->validate([
+        'bidang_layanan_id' => 'required|exists:bidang_layanans,id',
+        'nomor_layanan' => 'required|string|max:255|unique:layanans,nomor_layanan',
+        'nama' => 'required|string|max:255',
+        'deskripsi' => 'nullable|string',
+        'status' => 'sometimes|boolean',
+    ]);
+
+    $validated['status'] = $validated['status'] ?? true;
+
+    $layanan = Layanan::create($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Layanan berhasil ditambahkan.',
+        'data' => $layanan->load('bidangLayanan'),
+    ], 201);
+}
+public function masterShow(string $id): JsonResponse
+{
+    $layanan = Layanan::with('bidangLayanan')
+        ->findOrFail($id);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Detail master layanan berhasil diambil.',
+        'data' => $layanan,
+    ]);
+}
+
+public function masterUpdate(Request $request, string $id): JsonResponse
+{
+    $layanan = Layanan::findOrFail($id);
+
+    $validated = $request->validate([
+        'bidang_layanan_id' => 'required|exists:bidang_layanans,id',
+        'nomor_layanan' => 'required|string|max:255|unique:layanans,nomor_layanan,' . $id,
+        'nama' => 'required|string|max:255',
+        'deskripsi' => 'nullable|string',
+        'status' => 'required|boolean',
+    ]);
+
+    $layanan->update($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Layanan berhasil diperbarui.',
+        'data' => $layanan->fresh()->load('bidangLayanan'),
+    ]);
+}
+public function masterDestroy(string $id): JsonResponse
+{
+    $layanan = Layanan::findOrFail($id);
+
+    if ($layanan->pengajuanLayanans()->exists()) {
         return response()->json([
-            'success' => true,
-            'message' => 'Detail layanan berhasil diambil.',
-            'data' => $layanan,
-        ]);
+            'success' => false,
+            'message' => 'Layanan tidak dapat dihapus karena sudah memiliki riwayat pengajuan. Silakan nonaktifkan layanan.',
+        ], 422);
     }
+
+    $layanan->delete();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Layanan berhasil dihapus.',
+    ]);
+}
 
     /**
      * PUBLIK: Mengirim pengajuan layanan.

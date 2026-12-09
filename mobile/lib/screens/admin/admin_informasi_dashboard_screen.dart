@@ -33,7 +33,9 @@ class _AdminInformasiDashboardScreenState
 
     if (!mounted) return;
 
-    if (user == null || user['role'] != 'admin_informasi') {
+    if (user == null ||
+    !['admin_informasi', 'admin_layanan', 'super_admin']
+        .contains(user['role'])) {
       await ApiService.clearSession();
 
       if (!mounted) return;

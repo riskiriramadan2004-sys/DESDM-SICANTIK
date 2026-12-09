@@ -117,6 +117,13 @@ Route::post('/pengajuan-layanan', [LayananController::class, 'store']);
 Route::middleware(['auth:sanctum', 'role:super_admin,admin_layanan'])
     ->prefix('admin')
     ->group(function () {
+        Route::get('/layanan', [LayananController::class, 'masterIndex']);
+        Route::get('/layanan/bidang', [LayananController::class, 'bidangIndex']);
+        Route::post('/layanan', [LayananController::class, 'masterStore']);
+        Route::get('/layanan/{id}', [LayananController::class, 'masterShow']);
+        Route::put('/layanan/{id}', [LayananController::class, 'masterUpdate']);
+        Route::delete('/layanan/{id}', [LayananController::class, 'masterDestroy']);    
+
         Route::get('/pengajuan-layanan', [LayananController::class, 'adminIndex']);
         Route::get('/pengajuan-layanan/{id}', [LayananController::class, 'adminShow']);
         Route::put('/pengajuan-layanan/{id}', [LayananController::class, 'adminUpdate']);

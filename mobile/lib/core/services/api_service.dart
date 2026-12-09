@@ -181,4 +181,136 @@ class ApiService {
       return false;
     }
   }
+
+    // MENGAMBIL DAFTAR LAYANAN
+  static Future<Map<String, dynamic>> getDaftarLayanan() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/layanan'),
+        headers: {
+          'Accept': 'application/json',
+        },
+      );
+
+      final result = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          result['success'] == true) {
+        return {
+          'success': true,
+          'data': result['data'],
+          'message': result['message'],
+        };
+      }
+
+      return {
+        'success': false,
+        'data': [],
+        'message': result['message'] ?? 'Gagal mengambil daftar layanan.',
+      };
+    } catch (e) {
+      debugPrint('GET DAFTAR LAYANAN ERROR: $e');
+
+      return {
+        'success': false,
+        'data': [],
+        'message': 'Tidak dapat terhubung ke server Laravel.',
+      };
+    }
+  }
+    // MENGAMBIL DETAIL LAYANAN BERDASARKAN ID
+  static Future<Map<String, dynamic>> getDetailLayanan(
+    int id,
+  ) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/layanan/$id'),
+        headers: {
+          'Accept': 'application/json',
+        },
+      );
+
+      final result = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          result['success'] == true) {
+        return {
+          'success': true,
+          'data': result['data'],
+          'message': result['message'],
+        };
+      }
+
+      return {
+        'success': false,
+        'data': null,
+        'message': result['message'] ?? 'Gagal mengambil detail layanan.',
+      };
+    } catch (e) {
+      debugPrint('GET DETAIL LAYANAN ERROR: $e');
+
+      return {
+        'success': false,
+        'data': null,
+        'message': 'Tidak dapat terhubung ke server Laravel.',
+      };
+    }
+  }
+  
+    // MENGIRIM PENGAJUAN LAYANAN
+  static Future<Map<String, dynamic>> submitPengajuanLayanan({
+    required int layananId,
+    required String jenisPemohon,
+    required String namaLengkap,
+    String? namaInstansi,
+    required String nomorHp,
+    required String alamat,
+    required String keperluan,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/pengajuan-layanan'),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'layanan_id': layananId,
+          'jenis_pemohon': jenisPemohon,
+          'nama_lengkap': namaLengkap,
+          'nama_instansi': namaInstansi,
+          'nomor_hp': nomorHp,
+          'alamat': alamat,
+          'keperluan': keperluan,
+        }),
+      );
+
+      final result = jsonDecode(response.body);
+
+      if (response.statusCode == 201 &&
+          result['success'] == true) {
+        return {
+          'success': true,
+          'data': result['data'],
+          'message': result['message'],
+        };
+      }
+
+      return {
+        'success': false,
+        'data': null,
+        'message': result['message'] ??
+            'Gagal mengirim pengajuan layanan.',
+        'errors': result['errors'] ?? {},
+      };
+    } catch (e) {
+      debugPrint('SUBMIT PENGAJUAN LAYANAN ERROR: $e');
+
+      return {
+        'success': false,
+        'data': null,
+        'message': 'Tidak dapat terhubung ke server Laravel.',
+      };
+    }
+  }
 }
