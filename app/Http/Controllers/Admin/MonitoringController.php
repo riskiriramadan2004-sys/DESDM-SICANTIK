@@ -92,6 +92,7 @@ class MonitoringController extends Controller
 
         $query = PengajuanLayanan::with('layanan');
 
+        // Filter nomor pengajuan untuk tabel saja
         if ($request->filled('nomor_pengajuan')) {
             $query->where(
                 'nomor_pengajuan',
@@ -140,8 +141,7 @@ class MonitoringController extends Controller
 
 
         // ==========================================
-        // 2. KPI BUSINESS INTELLIGENCE
-        // SUMBER: DATA WAREHOUSE
+        // 2. KPI MASTER LAYANAN
         // ==========================================
 
         $totalLayanan = DB::table('dim_layanan')->count();
@@ -150,84 +150,169 @@ class MonitoringController extends Controller
             ->where('layanan_aktif', true)
             ->count();
 
-        $totalPengajuan = (int) DB::table('fact_pengajuan')
-            ->sum('jumlah_pengajuan');
 
-        $menungguVerifikasi = (int) DB::table('fact_pengajuan as fp')
-            ->join(
-                'dim_status as ds',
-                'fp.status_key',
-                '=',
-                'ds.status_key'
+        // ==========================================
+        // 3. QUERY DASAR DATA WAREHOUSE
+        // FILTER BERLAKU UNTUK SEMUA ANALISIS BI
+        // ==========================================
+
+        $filteredFacts = function () use ($request) {
+
+            $query = DB::table('fact_pengajuan as fp')
+                ->join(
+                    'dim_layanan as dl',
+                    'fp.layanan_key',
+                    '=',
+                    'dl.layanan_key'
+                )
+                ->join(
+                    'dim_status as ds',
+                    'fp.status_key',
+                    '=',
+                    'ds.status_key'
+                );
+
+            // Filter layanan
+            if ($request->filled('layanan_id')) {
+                $query->where(
+                    'dl.layanan_id',
+                    $request->layanan_id
+                );
+            }
+
+            // Filter status
+            if ($request->filled('status')) {
+                $query->where(
+                    'ds.nama_status',
+                    $request->status
+                );
+            }
+
+            // Filter tanggal mulai
+            if ($request->filled('tanggal_mulai')) {
+                $query->whereDate(
+                    'fp.tanggal_pengajuan',
+                    '>=',
+                    $request->tanggal_mulai
+                );
+            }
+
+            // Filter tanggal akhir
+            if ($request->filled('tanggal_akhir')) {
+                $query->whereDate(
+                    'fp.tanggal_pengajuan',
+                    '<=',
+                    $request->tanggal_akhir
+                );
+            }
+
+            return $query;
+        };
+
+
+        // ==========================================
+        // 4. KPI BUSINESS INTELLIGENCE
+        // ==========================================
+
+        // Total pengajuan berdasarkan filter
+        $totalPengajuan = (int) $filteredFacts()
+            ->sum('fp.jumlah_pengajuan');
+
+        // Pengajuan menunggu verifikasi berdasarkan filter
+        $menungguVerifikasi = (int) $filteredFacts()
+            ->where(
+                'ds.nama_status',
+                'Menunggu Verifikasi'
             )
-            ->where('ds.nama_status', 'Menunggu Verifikasi')
             ->sum('fp.jumlah_pengajuan');
 
 
         // ==========================================
-        // 3. ANALISIS PENGAJUAN PER LAYANAN
+        // 5. ANALISIS PENGAJUAN PER LAYANAN
         // ==========================================
 
+        $agregasiLayanan = $filteredFacts()
+            ->select('fp.layanan_key')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupBy('fp.layanan_key');
+
         $pengajuanPerLayanan = DB::table('dim_layanan as dl')
-            ->leftJoin(
-                'fact_pengajuan as fp',
-                'dl.layanan_key',
-                '=',
-                'fp.layanan_key'
+            ->leftJoinSub(
+                $agregasiLayanan,
+                'agg',
+                function ($join) {
+                    $join->on(
+                        'dl.layanan_key',
+                        '=',
+                        'agg.layanan_key'
+                    );
+                }
             )
             ->select(
                 'dl.nama_layanan',
                 DB::raw(
-                    'COALESCE(SUM(fp.jumlah_pengajuan), 0) as total_pengajuan'
+                    'COALESCE(agg.total_pengajuan, 0) as total_pengajuan'
                 )
-            )
-            ->groupBy(
-                'dl.layanan_key',
-                'dl.nama_layanan'
             )
             ->orderBy('dl.nama_layanan')
             ->get();
 
 
         // ==========================================
-        // 4. ANALISIS PENGAJUAN BERDASARKAN STATUS
+        // 6. ANALISIS PENGAJUAN BERDASARKAN STATUS
         // ==========================================
 
+        $agregasiStatus = $filteredFacts()
+            ->select('fp.status_key')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupBy('fp.status_key');
+
         $pengajuanPerStatus = DB::table('dim_status as ds')
-            ->leftJoin(
-                'fact_pengajuan as fp',
-                'ds.status_key',
-                '=',
-                'fp.status_key'
+            ->leftJoinSub(
+                $agregasiStatus,
+                'agg',
+                function ($join) {
+                    $join->on(
+                        'ds.status_key',
+                        '=',
+                        'agg.status_key'
+                    );
+                }
             )
             ->select(
                 'ds.nama_status',
                 DB::raw(
-                    'COALESCE(SUM(fp.jumlah_pengajuan), 0) as total_pengajuan'
+                    'COALESCE(agg.total_pengajuan, 0) as total_pengajuan'
                 )
-            )
-            ->groupBy(
-                'ds.status_key',
-                'ds.nama_status'
             )
             ->orderBy('ds.nama_status')
             ->get();
 
 
         // ==========================================
-        // 5. ANALISIS TREN PENGAJUAN PER TANGGAL
+        // 7. ANALISIS TREN PENGAJUAN PER TANGGAL
         // ==========================================
 
-        $trenPengajuan = DB::table('fact_pengajuan')
-            ->selectRaw('DATE(tanggal_pengajuan) as tanggal')
-            ->selectRaw('SUM(jumlah_pengajuan) as total_pengajuan')
-            ->groupByRaw('DATE(tanggal_pengajuan)')
+        $trenPengajuan = $filteredFacts()
+            ->selectRaw(
+                'DATE(fp.tanggal_pengajuan) as tanggal'
+            )
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupByRaw(
+                'DATE(fp.tanggal_pengajuan)'
+            )
             ->orderBy('tanggal')
             ->get();
 
 
         // ==========================================
-        // 6. KIRIM DATA KE HALAMAN BLADE
+        // 8. KIRIM DATA KE HALAMAN BLADE
         // ==========================================
 
         return view(
