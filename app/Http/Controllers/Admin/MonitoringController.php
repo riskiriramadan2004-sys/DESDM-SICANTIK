@@ -139,7 +139,6 @@ class MonitoringController extends Controller
         // Daftar layanan untuk dropdown filter
         $layanan = Layanan::orderBy('nama')->get();
 
-
         // ==========================================
         // 2. KPI MASTER LAYANAN
         // ==========================================
@@ -150,10 +149,8 @@ class MonitoringController extends Controller
             ->where('layanan_aktif', true)
             ->count();
 
-
         // ==========================================
         // 3. QUERY DASAR DATA WAREHOUSE
-        // FILTER BERLAKU UNTUK SEMUA ANALISIS BI
         // ==========================================
 
         $filteredFacts = function () use ($request) {
@@ -209,23 +206,19 @@ class MonitoringController extends Controller
             return $query;
         };
 
-
         // ==========================================
         // 4. KPI BUSINESS INTELLIGENCE
         // ==========================================
 
-        // Total pengajuan berdasarkan filter
         $totalPengajuan = (int) $filteredFacts()
             ->sum('fp.jumlah_pengajuan');
 
-        // Pengajuan menunggu verifikasi berdasarkan filter
         $menungguVerifikasi = (int) $filteredFacts()
             ->where(
                 'ds.nama_status',
                 'Menunggu Verifikasi'
             )
             ->sum('fp.jumlah_pengajuan');
-
 
         // ==========================================
         // 5. ANALISIS PENGAJUAN PER LAYANAN
@@ -259,7 +252,6 @@ class MonitoringController extends Controller
             ->orderBy('dl.nama_layanan')
             ->get();
 
-
         // ==========================================
         // 6. ANALISIS PENGAJUAN BERDASARKAN STATUS
         // ==========================================
@@ -292,7 +284,6 @@ class MonitoringController extends Controller
             ->orderBy('ds.nama_status')
             ->get();
 
-
         // ==========================================
         // 7. ANALISIS TREN PENGAJUAN PER TANGGAL
         // ==========================================
@@ -309,7 +300,6 @@ class MonitoringController extends Controller
             )
             ->orderBy('tanggal')
             ->get();
-
 
         // ==========================================
         // 8. KIRIM DATA KE HALAMAN BLADE
@@ -332,10 +322,15 @@ class MonitoringController extends Controller
     }
 
     /**
-     * Monitoring Pengaduan Masyarakat.
+     * Monitoring Pengaduan Masyarakat
+     * + Business Intelligence Data Warehouse.
      */
     public function pengaduan(Request $request)
     {
+        // ==========================================
+        // 1. DATA MONITORING PENGADUAN
+        // ==========================================
+
         $query = Pengaduan::query();
 
         if ($request->filled('nomor_pengaduan')) {
@@ -375,6 +370,7 @@ class MonitoringController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Daftar kategori untuk filter
         $kategori = Pengaduan::query()
             ->whereNotNull('kategori')
             ->where('kategori', '!=', '')
@@ -382,9 +378,199 @@ class MonitoringController extends Controller
             ->orderBy('kategori')
             ->pluck('kategori');
 
+        // ==========================================
+        // 2. QUERY DASAR DATA WAREHOUSE
+        // ==========================================
+
+        $filteredFacts = function () use ($request) {
+
+            $query = DB::table('fact_pengaduan as fp')
+                ->join(
+                    'dim_kategori_pengaduan as dk',
+                    'fp.kategori_key',
+                    '=',
+                    'dk.kategori_key'
+                )
+                ->join(
+                    'dim_status_pengaduan as ds',
+                    'fp.status_key',
+                    '=',
+                    'ds.status_key'
+                )
+                ->join(
+                    'pengaduans as p',
+                    'fp.pengaduan_id',
+                    '=',
+                    'p.id'
+                );
+
+            // Filter nomor pengaduan
+            if ($request->filled('nomor_pengaduan')) {
+                $query->where(
+                    'p.nomor_pengaduan',
+                    'like',
+                    '%' . $request->nomor_pengaduan . '%'
+                );
+            }
+
+            // Filter kategori
+            if ($request->filled('kategori')) {
+                $query->where(
+                    'dk.nama_kategori',
+                    $request->kategori
+                );
+            }
+
+            // Filter status
+            if ($request->filled('status')) {
+                $query->where(
+                    'ds.nama_status',
+                    $request->status
+                );
+            }
+
+            // Filter tanggal mulai
+            if ($request->filled('tanggal_mulai')) {
+                $query->whereDate(
+                    'fp.tanggal_pengaduan',
+                    '>=',
+                    $request->tanggal_mulai
+                );
+            }
+
+            // Filter tanggal akhir
+            if ($request->filled('tanggal_akhir')) {
+                $query->whereDate(
+                    'fp.tanggal_pengaduan',
+                    '<=',
+                    $request->tanggal_akhir
+                );
+            }
+
+            return $query;
+        };
+
+        // ==========================================
+        // 3. KPI PENGADUAN
+        // ==========================================
+
+        $totalPengaduan = (int) $filteredFacts()
+            ->sum('fp.jumlah_pengaduan');
+
+        $pengaduanBaru = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Baru')
+            ->sum('fp.jumlah_pengaduan');
+
+        $pengaduanDiproses = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Diproses')
+            ->sum('fp.jumlah_pengaduan');
+
+        $pengaduanSelesai = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Selesai')
+            ->sum('fp.jumlah_pengaduan');
+
+        // ==========================================
+        // 4. ANALISIS BERDASARKAN KATEGORI
+        // ==========================================
+
+        $agregasiKategori = $filteredFacts()
+            ->select('fp.kategori_key')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengaduan) as total_pengaduan'
+            )
+            ->groupBy('fp.kategori_key');
+
+        $pengaduanPerKategori = DB::table(
+            'dim_kategori_pengaduan as dk'
+        )
+            ->leftJoinSub(
+                $agregasiKategori,
+                'agg',
+                function ($join) {
+                    $join->on(
+                        'dk.kategori_key',
+                        '=',
+                        'agg.kategori_key'
+                    );
+                }
+            )
+            ->select(
+                'dk.nama_kategori',
+                DB::raw(
+                    'COALESCE(agg.total_pengaduan, 0) as total_pengaduan'
+                )
+            )
+            ->orderBy('dk.nama_kategori')
+            ->get();
+
+        // ==========================================
+        // 5. ANALISIS BERDASARKAN STATUS
+        // ==========================================
+
+        $agregasiStatus = $filteredFacts()
+            ->select('fp.status_key')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengaduan) as total_pengaduan'
+            )
+            ->groupBy('fp.status_key');
+
+        $pengaduanPerStatus = DB::table(
+            'dim_status_pengaduan as ds'
+        )
+            ->leftJoinSub(
+                $agregasiStatus,
+                'agg',
+                function ($join) {
+                    $join->on(
+                        'ds.status_key',
+                        '=',
+                        'agg.status_key'
+                    );
+                }
+            )
+            ->select(
+                'ds.nama_status',
+                DB::raw(
+                    'COALESCE(agg.total_pengaduan, 0) as total_pengaduan'
+                )
+            )
+            ->orderBy('ds.status_key')
+            ->get();
+
+        // ==========================================
+        // 6. ANALISIS TREN PENGADUAN PER TANGGAL
+        // ==========================================
+
+        $trenPengaduan = $filteredFacts()
+            ->selectRaw(
+                'DATE(fp.tanggal_pengaduan) as tanggal'
+            )
+            ->selectRaw(
+                'SUM(fp.jumlah_pengaduan) as total_pengaduan'
+            )
+            ->groupByRaw(
+                'DATE(fp.tanggal_pengaduan)'
+            )
+            ->orderBy('tanggal')
+            ->get();
+
+        // ==========================================
+        // 7. KIRIM DATA KE HALAMAN BLADE
+        // ==========================================
+
         return view(
             'admin.monitoring.pengaduan',
-            compact('pengaduan', 'kategori')
+            compact(
+                'pengaduan',
+                'kategori',
+                'totalPengaduan',
+                'pengaduanBaru',
+                'pengaduanDiproses',
+                'pengaduanSelesai',
+                'pengaduanPerKategori',
+                'pengaduanPerStatus',
+                'trenPengaduan'
+            )
         );
     }
 }
