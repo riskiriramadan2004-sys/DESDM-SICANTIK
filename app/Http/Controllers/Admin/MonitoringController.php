@@ -23,8 +23,18 @@ class MonitoringController extends Controller
     /**
      * Monitoring Pengajuan Bantuan.
      */
+ 
+
+    /**
+     * Monitoring Pengajuan Bantuan Listrik
+     * + Business Intelligence Data Warehouse.
+     */
     public function bantuan(Request $request)
     {
+        // ==========================================
+        // 1. DATA MONITORING PENGAJUAN
+        // ==========================================
+
         $query = PengajuanBantuan::query();
 
         if ($request->filled('nomor_pengajuan')) {
@@ -32,6 +42,13 @@ class MonitoringController extends Controller
                 'nomor_pengajuan',
                 'like',
                 '%' . $request->nomor_pengajuan . '%'
+            );
+        }
+
+        if ($request->filled('kabupaten_kota')) {
+            $query->where(
+                'kabupaten_kota',
+                $request->kabupaten_kota
             );
         }
 
@@ -60,11 +77,166 @@ class MonitoringController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // ==========================================
+        // 2. DATA FILTER
+        // ==========================================
+
+        $daftarWilayah = DB::table('dim_wilayah_bantuan')
+            ->orderBy('kabupaten_kota')
+            ->pluck('kabupaten_kota');
+
+        $daftarStatus = DB::table('dim_status_bantuan')
+            ->orderBy('nama_status')
+            ->pluck('nama_status');
+
+        // ==========================================
+        // 3. QUERY DASAR DATA WAREHOUSE
+        // ==========================================
+
+        $filteredFacts = function () use ($request) {
+            $query = DB::table('fact_pengajuan_bantuan as fp')
+                ->join(
+                    'dim_wilayah_bantuan as dw',
+                    'fp.wilayah_key',
+                    '=',
+                    'dw.wilayah_key'
+                )
+                ->join(
+                    'dim_status_bantuan as ds',
+                    'fp.status_key',
+                    '=',
+                    'ds.status_key'
+                )
+                ->join(
+                    'pengajuan_bantuan as pb',
+                    'fp.pengajuan_bantuan_id',
+                    '=',
+                    'pb.id'
+                );
+
+            if ($request->filled('nomor_pengajuan')) {
+                $query->where(
+                    'pb.nomor_pengajuan',
+                    'like',
+                    '%' . $request->nomor_pengajuan . '%'
+                );
+            }
+
+            if ($request->filled('kabupaten_kota')) {
+                $query->where(
+                    'dw.kabupaten_kota',
+                    $request->kabupaten_kota
+                );
+            }
+
+            if ($request->filled('status')) {
+                $query->where(
+                    'ds.nama_status',
+                    $request->status
+                );
+            }
+
+            if ($request->filled('tanggal_mulai')) {
+                $query->whereDate(
+                    'fp.tanggal_pengajuan',
+                    '>=',
+                    $request->tanggal_mulai
+                );
+            }
+
+            if ($request->filled('tanggal_akhir')) {
+                $query->whereDate(
+                    'fp.tanggal_pengajuan',
+                    '<=',
+                    $request->tanggal_akhir
+                );
+            }
+
+            return $query;
+        };
+
+        // ==========================================
+        // 4. KPI BUSINESS INTELLIGENCE
+        // ==========================================
+
+        $totalPengajuan = (int) $filteredFacts()
+            ->sum('fp.jumlah_pengajuan');
+
+        $menungguVerifikasi = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Menunggu Verifikasi')
+            ->sum('fp.jumlah_pengajuan');
+
+        $disetujui = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Disetujui')
+            ->sum('fp.jumlah_pengajuan');
+
+        $ditolak = (int) $filteredFacts()
+            ->where('ds.nama_status', 'Ditolak')
+            ->sum('fp.jumlah_pengajuan');
+
+        // ==========================================
+        // 5. ANALISIS BERDASARKAN WILAYAH
+        // ==========================================
+
+        $pengajuanPerWilayah = $filteredFacts()
+            ->select('dw.kabupaten_kota')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupBy('dw.kabupaten_kota')
+            ->orderBy('dw.kabupaten_kota')
+            ->get();
+
+        // ==========================================
+        // 6. ANALISIS BERDASARKAN STATUS
+        // ==========================================
+
+        $pengajuanPerStatus = $filteredFacts()
+            ->select('ds.nama_status')
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupBy('ds.nama_status')
+            ->orderBy('ds.nama_status')
+            ->get();
+
+        // ==========================================
+        // 7. ANALISIS TREN PENGAJUAN
+        // ==========================================
+
+        $trenPengajuan = $filteredFacts()
+            ->selectRaw(
+                'DATE(fp.tanggal_pengajuan) as tanggal'
+            )
+            ->selectRaw(
+                'SUM(fp.jumlah_pengajuan) as total_pengajuan'
+            )
+            ->groupByRaw('DATE(fp.tanggal_pengajuan)')
+            ->orderBy('tanggal')
+            ->get();
+
+        // ==========================================
+        // 8. KIRIM DATA KE HALAMAN BLADE
+        // ==========================================
+
         return view(
             'admin.monitoring.bantuan',
-            compact('pengajuan')
+            compact(
+                'pengajuan',
+                'daftarWilayah',
+                'daftarStatus',
+                'totalPengajuan',
+                'menungguVerifikasi',
+                'disetujui',
+                'ditolak',
+                'pengajuanPerWilayah',
+                'pengajuanPerStatus',
+                'trenPengajuan'
+            )
         );
     }
+
+
 
     /**
      * Detail monitoring pengajuan bantuan.

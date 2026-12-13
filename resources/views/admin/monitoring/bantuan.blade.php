@@ -699,6 +699,148 @@
                 transition-duration: .01ms !important;
             }
         }
+
+
+/* =========================================
+   18. BUSINESS INTELLIGENCE DASHBOARD
+========================================= */
+
+.bi-dashboard {
+    margin-bottom: 22px;
+}
+
+.bi-header {
+    margin-bottom: 18px;
+}
+
+.bi-header h3 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--charcoal);
+}
+
+.bi-header p {
+    color: var(--gray);
+    font-size: 11px;
+}
+
+.bi-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.bi-kpi {
+    position: relative;
+    overflow: hidden;
+    min-height: 115px;
+    padding: 19px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--white);
+    box-shadow: 0 5px 18px rgba(41,47,54,.045);
+}
+
+.bi-kpi::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5px;
+    background: var(--copper);
+    content: "";
+}
+
+.bi-kpi.waiting::before { background: #98602F; }
+.bi-kpi.approved::before { background: #39765A; }
+.bi-kpi.rejected::before { background: #A64A43; }
+
+.bi-kpi-label {
+    color: var(--gray);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.bi-kpi-value {
+    margin-top: 10px;
+    color: var(--charcoal);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.bi-kpi-icon {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    color: #DDA77F;
+    font-size: 21px;
+}
+
+.bi-chart-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.bi-chart-card {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: 0 5px 18px rgba(41,47,54,.045);
+}
+
+.bi-chart-card.full {
+    grid-column: 1 / -1;
+}
+
+.bi-chart-title {
+    margin-bottom: 5px;
+    color: var(--charcoal);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.bi-chart-description {
+    margin-bottom: 17px;
+    color: var(--gray);
+    font-size: 10px;
+}
+
+.bi-chart-container {
+    position: relative;
+    width: 100%;
+    height: 280px;
+}
+
+.bi-chart-card.full .bi-chart-container {
+    height: 300px;
+}
+
+@media (max-width: 900px) {
+    .bi-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .bi-chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bi-chart-card.full {
+        grid-column: auto;
+    }
+
+    .bi-chart-container,
+    .bi-chart-card.full .bi-chart-container {
+        height: 250px;
+    }
+}
     </style>
 </head>
 
@@ -789,137 +931,213 @@
                 method="GET"
             >
 
-                <div class="row g-3 align-items-end">
+                
+<div class="row g-3 align-items-end">
 
-                    <!-- NOMOR PENGAJUAN -->
+    <!-- NOMOR PENGAJUAN -->
+    <div class="col-lg-3 col-md-6">
+        <label class="form-label" for="nomor_pengajuan">
+            Nomor Pengajuan
+        </label>
+        <input
+            type="text"
+            id="nomor_pengajuan"
+            name="nomor_pengajuan"
+            class="form-control"
+            placeholder="Cari nomor pengajuan..."
+            value="{{ request('nomor_pengajuan') }}"
+        >
+    </div>
 
-                    <div class="col-lg-4 col-md-6">
+    <!-- KABUPATEN/KOTA -->
+    <div class="col-lg-2 col-md-6">
+        <label class="form-label" for="kabupaten_kota">
+            Kabupaten/Kota
+        </label>
+        <select
+            id="kabupaten_kota"
+            name="kabupaten_kota"
+            class="form-select"
+        >
+            <option value="">Semua Wilayah</option>
 
-                        <label class="form-label" for="nomor_pengajuan">
-                            Nomor Pengajuan
-                        </label>
+            @foreach($daftarWilayah as $wilayah)
+                <option
+                    value="{{ $wilayah }}"
+                    {{ request('kabupaten_kota') == $wilayah ? 'selected' : '' }}
+                >
+                    {{ $wilayah }}
+                </option>
+            @endforeach
+        </select>
+    </div>
 
-                        <input
-                            type="text"
-                            id="nomor_pengajuan"
-                            name="nomor_pengajuan"
-                            class="form-control"
-                            placeholder="Cari nomor pengajuan..."
-                            value="{{ request('nomor_pengajuan') }}"
-                        >
+    <!-- STATUS -->
+    <div class="col-lg-2 col-md-6">
+        <label class="form-label" for="status">
+            Status
+        </label>
+        <select
+            id="status"
+            name="status"
+            class="form-select"
+        >
+            <option value="">Semua Status</option>
 
-                    </div>
+            @foreach($daftarStatus as $status)
+                <option
+                    value="{{ $status }}"
+                    {{ request('status') == $status ? 'selected' : '' }}
+                >
+                    {{ $status }}
+                </option>
+            @endforeach
+        </select>
+    </div>
 
+    <!-- TANGGAL MULAI -->
+    <div class="col-lg-2 col-md-6">
+        <label class="form-label" for="tanggal_mulai">
+            Dari Tanggal
+        </label>
+        <input
+            type="date"
+            id="tanggal_mulai"
+            name="tanggal_mulai"
+            class="form-control"
+            value="{{ request('tanggal_mulai') }}"
+        >
+    </div>
 
-                    <!-- STATUS -->
+    <!-- TANGGAL AKHIR -->
+    <div class="col-lg-2 col-md-6">
+        <label class="form-label" for="tanggal_akhir">
+            Sampai Tanggal
+        </label>
+        <input
+            type="date"
+            id="tanggal_akhir"
+            name="tanggal_akhir"
+            class="form-control"
+            value="{{ request('tanggal_akhir') }}"
+        >
+    </div>
 
-                    <div class="col-lg-3 col-md-6">
+    <!-- TOMBOL CARI -->
+    <div class="col-lg-1 col-md-6">
+        <button
+            type="submit"
+            class="btn-search w-100"
+        >
+            <i class="fa-solid fa-magnifying-glass"></i>
+            Cari
+        </button>
+    </div>
 
-                        <label class="form-label" for="status">
-                            Status
-                        </label>
-
-                        <select
-                            id="status"
-                            name="status"
-                            class="form-select"
-                        >
-
-                            <option value="">
-                                Semua Status
-                            </option>
-
-                            <option
-                                value="Menunggu Verifikasi"
-                                {{ request('status') == 'Menunggu Verifikasi' ? 'selected' : '' }}
-                            >
-                                Menunggu Verifikasi
-                            </option>
-
-                            <option
-                                value="Diverifikasi"
-                                {{ request('status') == 'Diverifikasi' ? 'selected' : '' }}
-                            >
-                                Diverifikasi
-                            </option>
-
-                            <option
-                                value="Disetujui"
-                                {{ request('status') == 'Disetujui' ? 'selected' : '' }}
-                            >
-                                Disetujui
-                            </option>
-
-                            <option
-                                value="Ditolak"
-                                {{ request('status') == 'Ditolak' ? 'selected' : '' }}
-                            >
-                                Ditolak
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <!-- TANGGAL MULAI -->
-
-                    <div class="col-lg-2 col-md-6">
-
-                        <label class="form-label" for="tanggal_mulai">
-                            Dari Tanggal
-                        </label>
-
-                        <input
-                            type="date"
-                            id="tanggal_mulai"
-                            name="tanggal_mulai"
-                            class="form-control"
-                            value="{{ request('tanggal_mulai') }}"
-                        >
-
-                    </div>
-
-
-                    <!-- TANGGAL AKHIR -->
-
-                    <div class="col-lg-2 col-md-6">
-
-                        <label class="form-label" for="tanggal_akhir">
-                            Sampai Tanggal
-                        </label>
-
-                        <input
-                            type="date"
-                            id="tanggal_akhir"
-                            name="tanggal_akhir"
-                            class="form-control"
-                            value="{{ request('tanggal_akhir') }}"
-                        >
-
-                    </div>
-
-
-                    <!-- TOMBOL CARI -->
-
-                    <div class="col-lg-1 col-md-12">
-
-                        <button
-                            type="submit"
-                            class="btn-search w-100"
-                        >
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            Cari
-                        </button>
-
-                    </div>
-
-                </div>
+</div>
 
             </form>
 
         </section>
 
+
+        <!-- =====================================
+             BUSINESS INTELLIGENCE
+        ====================================== -->
+
+        <section class="bi-dashboard">
+
+            <div class="bi-header">
+                <h3>
+                    <i class="fa-solid fa-chart-line"
+                       style="color:var(--copper)"></i>
+                GRAFIK ANALISIS PENGAJUAN BANTUAN
+                </h3>
+                <p>
+                    Analisis data pengajuan Bantuan Listrik
+                    berdasarkan wilayah, status, dan waktu.
+                </p>
+            </div>
+
+            <!-- KPI -->
+            <div class="bi-kpi-grid">
+
+                <div class="bi-kpi">
+                    <i class="fa-solid fa-file-lines bi-kpi-icon"></i>
+                    <div class="bi-kpi-label">Total Pengajuan</div>
+                    <div class="bi-kpi-value">
+                        {{ number_format($totalPengajuan, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="bi-kpi waiting">
+                    <i class="fa-solid fa-clock bi-kpi-icon"></i>
+                    <div class="bi-kpi-label">Menunggu Verifikasi</div>
+                    <div class="bi-kpi-value">
+                        {{ number_format($menungguVerifikasi, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="bi-kpi approved">
+                    <i class="fa-solid fa-circle-check bi-kpi-icon"></i>
+                    <div class="bi-kpi-label">Disetujui</div>
+                    <div class="bi-kpi-value">
+                        {{ number_format($disetujui, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="bi-kpi rejected">
+                    <i class="fa-solid fa-circle-xmark bi-kpi-icon"></i>
+                    <div class="bi-kpi-label">Ditolak</div>
+                    <div class="bi-kpi-value">
+                        {{ number_format($ditolak, 0, ',', '.') }}
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- GRAFIK -->
+            <div class="bi-chart-grid">
+
+                <div class="bi-chart-card">
+                    <h4 class="bi-chart-title">
+                        Tren Pengajuan Bantuan
+                    </h4>
+                    <p class="bi-chart-description">
+                        Perkembangan pengajuan berdasarkan tanggal.
+                    </p>
+                    <div class="bi-chart-container">
+                        <canvas id="chartTren"></canvas>
+                    </div>
+                </div>
+
+                <div class="bi-chart-card">
+                    <h4 class="bi-chart-title">
+                        Status Pengajuan
+                    </h4>
+                    <p class="bi-chart-description">
+                        Distribusi pengajuan berdasarkan status.
+                    </p>
+                    <div class="bi-chart-container">
+                        <canvas id="chartStatus"></canvas>
+                    </div>
+                </div>
+
+                <div class="bi-chart-card full">
+                    <h4 class="bi-chart-title">
+                        Pengajuan Berdasarkan Kabupaten/Kota
+                    </h4>
+                    <p class="bi-chart-description">
+                        Perbandingan jumlah pengajuan pada setiap wilayah.
+                    </p>
+                    <div class="bi-chart-container">
+                        <canvas id="chartWilayah"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
 
         <!-- =====================================
              DAFTAR PENGAJUAN
@@ -1055,11 +1273,11 @@
 
                 <!-- PAGINATION -->
 
-                <div class="pagination-wrapper">
+            <div class="pagination-wrapper">
 
-                    {{ $pengajuan->links() }}
+                {{ $pengajuan->onEachSide(2)->links('pagination::bootstrap-5') }}
 
-                </div>
+            </div>
 
             @else
 
@@ -1087,6 +1305,139 @@
         </section>
 
     </main>
+
+ <!-- LIBRARY CHART.JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- BUSINESS INTELLIGENCE CHARTS -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // Mengambil data aktual dari Laravel Data Warehouse
+        const dataTren = @json($trenPengajuan);
+        const dataStatus = @json($pengajuanPerStatus);
+        const dataWilayah = @json($pengajuanPerWilayah);
+
+        // Palet warna DESDM SICANTIK
+        const warna = {
+            copper: '#C66B32',
+            charcoal: '#292F36',
+            softCopper: '#DDA77F',
+            blue: '#37658A',
+            green: '#39765A',
+            red: '#A64A43',
+            waiting: '#98602F',
+            gray: '#9AA2A8'
+        };
+
+        // Pengaturan umum grafik
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        Chart.defaults.color = warna.charcoal;
+
+        // 1. GRAFIK TREN PENGAJUAN
+        new Chart(document.getElementById('chartTren'), {
+            type: 'line',
+            data: {
+                labels: dataTren.map(item => item.tanggal),
+                datasets: [{
+                    label: 'Jumlah Pengajuan',
+                    data: dataTren.map(item => Number(item.total_pengajuan)),
+                    borderColor: warna.copper,
+                    backgroundColor: 'rgba(198,107,50,0.12)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointBackgroundColor: warna.copper
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. GRAFIK STATUS PENGAJUAN
+        new Chart(document.getElementById('chartStatus'), {
+            type: 'doughnut',
+            data: {
+                labels: dataStatus.map(item => item.nama_status),
+                datasets: [{
+                    data: dataStatus.map(item => Number(item.total_pengajuan)),
+                    backgroundColor: [
+                        warna.waiting,
+                        warna.blue,
+                        warna.green,
+                        warna.red
+                    ],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 3,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 16
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. GRAFIK PENGAJUAN PER WILAYAH
+        new Chart(document.getElementById('chartWilayah'), {
+            type: 'bar',
+            data: {
+                labels: dataWilayah.map(item => item.kabupaten_kota),
+                datasets: [{
+                    label: 'Jumlah Pengajuan',
+                    data: dataWilayah.map(item => Number(item.total_pengajuan)),
+                    backgroundColor: warna.copper,
+                    borderRadius: 7,
+                    maxBarThickness: 55
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+
+    });
+    </script>
 
 </body>
 </html>
