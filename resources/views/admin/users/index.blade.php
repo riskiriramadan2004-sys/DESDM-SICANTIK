@@ -14,6 +14,8 @@
     <!-- FONT AWESOME -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
         /* =====================================
            1. IDENTITAS VISUAL SI CANTIK
@@ -631,6 +633,34 @@
             }
         }
 
+
+
+        /* =====================================
+           14. BUSINESS INTELLIGENCE MANAJEMEN USER
+        ===================================== */
+
+        .bi-user-section { margin-top: 42px; }
+        .bi-user-heading { display:flex; justify-content:space-between; align-items:center; gap:15px; margin-bottom:24px; }
+        .bi-user-eyebrow { display:flex; align-items:center; gap:10px; margin-bottom:10px; color:var(--copper); font-size:11px; font-weight:800; letter-spacing:2px; }
+        .bi-user-eyebrow::before { content:""; width:30px; height:2px; background:var(--copper); }
+        .bi-user-heading h2 { margin:0; font-family:'Plus Jakarta Sans',sans-serif; font-size:21px; font-weight:800; }
+        .bi-user-heading p { margin:8px 0 0; color:#89929A; font-size:13px; line-height:1.6; }
+        .bi-user-label { padding:11px 16px; border-radius:30px; background:var(--pale-copper); color:var(--copper-dark); font-size:10px; font-weight:800; white-space:nowrap; }
+        .bi-user-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; margin-bottom:22px; }
+        .bi-user-stat { min-height:155px; padding:25px; border:1px solid var(--border); border-radius:17px; background:var(--white); box-shadow:0 8px 25px rgba(41,47,54,.04); }
+        .bi-user-stat-label { color:#7B858E; font-size:12px; font-weight:600; }
+        .bi-user-stat-number { margin:15px 0 8px; color:var(--charcoal); font-family:'Plus Jakarta Sans',sans-serif; font-size:34px; font-weight:800; }
+        .bi-user-stat-description { color:#9AA2A9; font-size:11px; line-height:1.5; }
+        .bi-user-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin-bottom:20px; }
+        .bi-user-chart-card { min-width:0; padding:27px; border:1px solid var(--border); border-radius:18px; background:var(--white); box-shadow:0 8px 25px rgba(41,47,54,.04); }
+        .bi-user-chart-card.full-width { grid-column:1 / -1; }
+        .bi-user-chart-card h3 { margin:0 0 9px; font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:800; }
+        .bi-user-chart-card p { margin:0 0 20px; color:#89929A; font-size:12px; line-height:1.6; }
+        .bi-user-chart-container { position:relative; width:100%; height:330px; }
+        @media(max-width:1000px) { .bi-user-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:768px) { .bi-user-charts { grid-template-columns:1fr; } .bi-user-chart-card.full-width { grid-column:auto; } .bi-user-heading { align-items:flex-start; flex-direction:column; } .bi-user-chart-container { height:290px; } }
+        @media(max-width:480px) { .bi-user-stats { grid-template-columns:1fr; } .bi-user-chart-card { padding:19px; } .bi-user-chart-container { height:260px; } }
+
     </style>
 </head>
 
@@ -942,6 +972,66 @@
 
         </div>
 
+
+
+        {{-- =========================================
+             BUSINESS INTELLIGENCE MANAJEMEN USER
+        ========================================== --}}
+        <section class="bi-user-section">
+            <div class="bi-user-heading">
+                <div>
+                    <div class="bi-user-eyebrow">BUSINESS INTELLIGENCE</div>
+                    <h2>Analisis Manajemen User</h2>
+                    <p>Ringkasan dan visualisasi data administrator berdasarkan database DESDM-SICANTIK.</p>
+                </div>
+                <div class="bi-user-label"><i class="fa-solid fa-database"></i> DATA ADMINISTRATOR</div>
+            </div>
+
+            <div class="bi-user-stats">
+                <div class="bi-user-stat">
+                    <div class="bi-user-stat-label">Total Administrator</div>
+                    <div class="bi-user-stat-number">{{ number_format($totalAdministrator) }}</div>
+                    <div class="bi-user-stat-description">Jumlah seluruh akun administrator</div>
+                </div>
+                <div class="bi-user-stat">
+                    <div class="bi-user-stat-label">Admin Bidang</div>
+                    <div class="bi-user-stat-number">{{ number_format($totalAdminBidang) }}</div>
+                    <div class="bi-user-stat-description">Administrator pengelola empat modul</div>
+                </div>
+                <div class="bi-user-stat">
+                    <div class="bi-user-stat-label">Super Admin</div>
+                    <div class="bi-user-stat-number">{{ number_format($totalSuperAdmin) }}</div>
+                    <div class="bi-user-stat-description">Administrator utama sistem</div>
+                </div>
+                <div class="bi-user-stat">
+                    <div class="bi-user-stat-label">Akun Dibuat Bulan Ini</div>
+                    <div class="bi-user-stat-number">{{ number_format($akunBulanIni) }}</div>
+                    <div class="bi-user-stat-description">Penambahan akun pada bulan berjalan</div>
+                </div>
+            </div>
+
+            <div class="bi-user-charts">
+                <div class="bi-user-chart-card">
+                    <h3>Administrator Berdasarkan Role</h3>
+                    <p>Perbandingan jumlah administrator pada setiap bidang.</p>
+                    <div class="bi-user-chart-container"><canvas id="userRoleBarChart"></canvas></div>
+                </div>
+                <div class="bi-user-chart-card">
+                    <h3>Komposisi Administrator</h3>
+                    <p>Komposisi administrator berdasarkan bidang pengelolaan.</p>
+                    <div class="bi-user-chart-container"><canvas id="userRoleDoughnutChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bi-user-charts">
+                <div class="bi-user-chart-card full-width">
+                    <h3>Perkembangan Penambahan Administrator</h3>
+                    <p>Jumlah akun administrator yang dibuat selama enam bulan terakhir.</p>
+                    <div class="bi-user-chart-container"><canvas id="userGrowthChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
 
@@ -1111,6 +1201,104 @@
 
         });
 
+    </script>
+
+
+    {{-- =========================================
+         GRAFIK BUSINESS INTELLIGENCE MANAJEMEN USER
+    ========================================== --}}
+    <script>
+        const roleLabels = @json($roleLabels);
+        const roleData = @json($roleData);
+        const bulanLabels = @json($bulanLabels);
+        const bulanData = @json($bulanData);
+
+        Chart.defaults.font.family = 'Inter';
+        Chart.defaults.color = '#7B858E';
+
+        const roleColors = ['#4E91E8', '#C66B32', '#3C9972', '#D9A13A'];
+
+        new Chart(document.getElementById('userRoleBarChart'), {
+            type: 'bar',
+            data: {
+                labels: roleLabels,
+                datasets: [{
+                    label: 'Jumlah Administrator',
+                    data: roleData,
+                    backgroundColor: '#4E91E8',
+                    borderRadius: 10,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#E9ECEF' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('userRoleDoughnutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: roleLabels,
+                datasets: [{
+                    data: roleData,
+                    backgroundColor: roleColors,
+                    borderColor: '#FFFFFF',
+                    borderWidth: 3,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '58%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 18, font: { size: 11 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = total > 0 ? ((context.raw / total) * 100).toFixed(1) : 0;
+                                return context.label + ': ' + context.raw + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('userGrowthChart'), {
+            type: 'line',
+            data: {
+                labels: bulanLabels,
+                datasets: [{
+                    label: 'Administrator Baru',
+                    data: bulanData,
+                    borderColor: '#C66B32',
+                    backgroundColor: 'rgba(198,107,50,0.12)',
+                    fill: true,
+                    tension: 0.35,
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#C66B32'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#E9ECEF' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
     </script>
 
 </body>
