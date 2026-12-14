@@ -295,7 +295,9 @@ Route::resource('berita-acara', BeritaAcaraController::class);
         Route::get('/monitoring/layanan-online', [
             MonitoringController::class,
             'layanan'
-        ])->name('monitoring.layanan');
+        ])
+        ->middleware('role:super_admin')
+        ->name('monitoring.layanan');
 
         Route::get('/monitoring/pengaduan', [
             MonitoringController::class,

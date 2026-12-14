@@ -259,6 +259,30 @@ class MonitoringController extends Controller
     public function layanan(Request $request)
     {
         // ==========================================
+        // VALIDASI FILTER TANGGAL
+        // ==========================================
+
+        $request->validate([
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_akhir' => ['nullable', 'date'],
+        ], [
+            'tanggal_mulai.date' => 'Format tanggal mulai tidak valid.',
+            'tanggal_akhir.date' => 'Format tanggal akhir tidak valid.',
+        ]);
+
+        if (
+            $request->filled('tanggal_mulai') &&
+            $request->filled('tanggal_akhir') &&
+            $request->tanggal_mulai > $request->tanggal_akhir
+        ) {
+            return back()
+                ->withErrors([
+                    'tanggal_akhir' => 'Tanggal akhir tidak boleh lebih kecil dari tanggal mulai.',
+                ])
+                ->withInput();
+        }
+
+        // ==========================================
         // 1. DATA MONITORING PENGAJUAN
         // ==========================================
 

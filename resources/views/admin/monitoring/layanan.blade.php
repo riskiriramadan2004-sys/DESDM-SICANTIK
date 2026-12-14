@@ -280,6 +280,35 @@
             box-shadow: 0 0 0 3px rgba(198, 107, 50, .10);
         }
 
+        .filter-control.is-invalid {
+            border-color: #C64242;
+            box-shadow: 0 0 0 3px rgba(198, 66, 66, .08);
+        }
+
+        .field-error {
+            display: block;
+            margin-top: 6px;
+            color: #B42318;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        .validation-alert {
+            margin-bottom: 18px;
+            padding: 13px 16px;
+            border: 1px solid #F1B8B5;
+            border-radius: 10px;
+            background: #FFF1F0;
+            color: #912018;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .validation-alert ul {
+            margin: 6px 0 0;
+            padding-left: 20px;
+        }
+
         .filter-actions {
             display: flex;
             gap: 10px;
@@ -652,6 +681,17 @@
                 </div>
             </div>
 
+            @if ($errors->any())
+                <div class="validation-alert" role="alert">
+                    <strong>Filter belum dapat diproses.</strong>
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <form action="{{ route('admin.monitoring.layanan') }}" method="GET">
 
                 <div class="filter-grid">
@@ -664,7 +704,7 @@
                             name="nomor_pengajuan"
                             class="filter-control"
                             placeholder="Masukkan nomor pengajuan"
-                            value="{{ request('nomor_pengajuan') }}"
+                            value="{{ old('nomor_pengajuan', request('nomor_pengajuan')) }}"
                         >
                     </div>
 
@@ -675,7 +715,7 @@
                             @foreach($layanan as $itemLayanan)
                                 <option
                                     value="{{ $itemLayanan->id }}"
-                                    {{ request('layanan_id') == $itemLayanan->id ? 'selected' : '' }}
+                                    {{ old('layanan_id', request('layanan_id')) == $itemLayanan->id ? 'selected' : '' }}
                                 >
                                     {{ $itemLayanan->nama }}
                                 </option>
@@ -687,10 +727,10 @@
                         <label for="status"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>Status Pengajuan</label>
                         <select id="status" name="status" class="filter-control">
                             <option value="">Semua Status</option>
-                            <option value="Menunggu Verifikasi" {{ request('status') == 'Menunggu Verifikasi' ? 'selected' : '' }}>Menunggu Verifikasi</option>
-                            <option value="Diverifikasi" {{ request('status') == 'Diverifikasi' ? 'selected' : '' }}>Diverifikasi</option>
-                            <option value="Disetujui" {{ request('status') == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
-                            <option value="Ditolak" {{ request('status') == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
+                            <option value="Menunggu Verifikasi" {{ old('status', request('status')) == 'Menunggu Verifikasi' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                            <option value="Diverifikasi" {{ old('status', request('status')) == 'Diverifikasi' ? 'selected' : '' }}>Diverifikasi</option>
+                            <option value="Disetujui" {{ old('status', request('status')) == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
+                            <option value="Ditolak" {{ old('status', request('status')) == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
                         </select>
                     </div>
 
@@ -700,9 +740,13 @@
                             type="date"
                             id="tanggal_mulai"
                             name="tanggal_mulai"
-                            class="filter-control"
-                            value="{{ request('tanggal_mulai') }}"
+                            class="filter-control @error('tanggal_mulai') is-invalid @enderror"
+                            value="{{ old('tanggal_mulai', request('tanggal_mulai')) }}"
+                            max="{{ old('tanggal_akhir', request('tanggal_akhir')) ?: '' }}"
                         >
+                        @error('tanggal_mulai')
+                            <small class="field-error">{{ $message }}</small>
+                        @enderror
                     </div>
 
                     <div class="filter-group">
@@ -711,9 +755,13 @@
                             type="date"
                             id="tanggal_akhir"
                             name="tanggal_akhir"
-                            class="filter-control"
-                            value="{{ request('tanggal_akhir') }}"
+                            class="filter-control @error('tanggal_akhir') is-invalid @enderror"
+                            value="{{ old('tanggal_akhir', request('tanggal_akhir')) }}"
+                            min="{{ old('tanggal_mulai', request('tanggal_mulai')) ?: '' }}"
                         >
+                        @error('tanggal_akhir')
+                            <small class="field-error">{{ $message }}</small>
+                        @enderror
                     </div>
 
                 </div>
@@ -844,6 +892,43 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            // Validasi rentang tanggal pada filter monitoring.
+            const filterForm = document.querySelector('form[method="GET"]');
+            const tanggalMulai = document.getElementById('tanggal_mulai');
+            const tanggalAkhir = document.getElementById('tanggal_akhir');
+
+            function sinkronkanBatasTanggal() {
+                if (!tanggalMulai || !tanggalAkhir) return;
+
+                tanggalAkhir.min = tanggalMulai.value || '';
+
+                if (tanggalMulai.value && tanggalAkhir.value &&
+                    tanggalAkhir.value < tanggalMulai.value) {
+                    tanggalAkhir.setCustomValidity('Tanggal akhir tidak boleh lebih awal daripada tanggal mulai.');
+                } else {
+                    tanggalAkhir.setCustomValidity('');
+                }
+            }
+
+            if (tanggalMulai && tanggalAkhir) {
+                tanggalMulai.addEventListener('change', sinkronkanBatasTanggal);
+                tanggalAkhir.addEventListener('change', sinkronkanBatasTanggal);
+                sinkronkanBatasTanggal();
+            }
+
+            if (filterForm) {
+                filterForm.addEventListener('submit', function (event) {
+                    sinkronkanBatasTanggal();
+
+                    if (tanggalMulai && tanggalAkhir &&
+                        tanggalMulai.value && tanggalAkhir.value &&
+                        tanggalMulai.value > tanggalAkhir.value) {
+                        event.preventDefault();
+                        tanggalAkhir.reportValidity();
+                    }
+                });
+            }
+
             const layananCanvas = document.getElementById('chartLayanan');
             const layananLabels = layananCanvas ? JSON.parse(layananCanvas.dataset.labels || '[]') : [];
             const layananValues = layananCanvas ? JSON.parse(layananCanvas.dataset.values || '[]') : [];
