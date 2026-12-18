@@ -5,23 +5,20 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
-  // KONFIGURASI IP ANDROID
-  // Default tetap menggunakan IP lama milik teman.
-  // IP dapat diganti melalui --dart-define saat menjalankan aplikasi.
+  // IP LAPTOP UNTUK ANDROID
   static const String _androidHost = String.fromEnvironment(
     'API_HOST',
-    defaultValue: '192.168.1.22',
+    defaultValue: '192.168.1.5',
   );
 
   // OTOMATIS MEMILIH ALAMAT API
   static String get baseUrl {
     if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api';
+      return 'http://127.0.0.1/DESDM-SICANTIK/public/api';
     }
 
-    return 'http://$_androidHost:8000/api';
+    return 'http://$_androidHost/DESDM-SICANTIK/public/api';
   }
-
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
 
