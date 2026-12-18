@@ -67,6 +67,8 @@ Route::middleware(['auth:sanctum', 'role:super_admin,admin_pengaduan'])
         Route::get('/pengaduan', [PengaduanController::class, 'adminIndex']);
         Route::get('/pengaduan/{id}', [PengaduanController::class, 'adminShow']);
         Route::put('/pengaduan/{id}', [PengaduanController::class, 'adminUpdate']);
+
+        Route::delete('/pengaduan/{id}', [PengaduanController::class, 'adminDestroy']);
     });
 
 // ==========================================
@@ -85,8 +87,18 @@ Route::middleware(['auth:sanctum', 'role:super_admin,admin_bantuan'])
     ->prefix('admin')
     ->group(function () {
         Route::get('/pengajuan-bantuan', [BantuanController::class, 'adminIndex']);
+
         Route::get('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminShow']);
+
+        // Preview dokumen PDF, JPG, JPEG, dan PNG.
+        Route::get(
+            '/pengajuan-bantuan/{id}/dokumen/{jenis}',
+            [BantuanController::class, 'adminPreviewDocument']
+        );
+
         Route::put('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminUpdate']);
+
+        Route::delete('/pengajuan-bantuan/{id}', [BantuanController::class, 'adminDestroy']);
     });
 
 // ==========================================
@@ -105,6 +117,13 @@ Route::post('/pengajuan-layanan', [LayananController::class, 'store']);
 Route::middleware(['auth:sanctum', 'role:super_admin,admin_layanan'])
     ->prefix('admin')
     ->group(function () {
+        Route::get('/layanan', [LayananController::class, 'masterIndex']);
+        Route::get('/layanan/bidang', [LayananController::class, 'bidangIndex']);
+        Route::post('/layanan', [LayananController::class, 'masterStore']);
+        Route::get('/layanan/{id}', [LayananController::class, 'masterShow']);
+        Route::put('/layanan/{id}', [LayananController::class, 'masterUpdate']);
+        Route::delete('/layanan/{id}', [LayananController::class, 'masterDestroy']);    
+
         Route::get('/pengajuan-layanan', [LayananController::class, 'adminIndex']);
         Route::get('/pengajuan-layanan/{id}', [LayananController::class, 'adminShow']);
         Route::put('/pengajuan-layanan/{id}', [LayananController::class, 'adminUpdate']);

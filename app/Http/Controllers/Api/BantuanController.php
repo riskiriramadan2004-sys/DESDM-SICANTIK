@@ -166,6 +166,60 @@ class BantuanController extends Controller
     }
 
     /**
+     * ADMIN: Preview dokumen pengajuan bantuan secara langsung.
+     */
+    public function adminPreviewDocument(string $id, string $jenis)
+    {
+        $pengajuan = PengajuanBantuan::findOrFail($id);
+
+        // Menentukan kolom dokumen berdasarkan jenis.
+        $field = match ($jenis) {
+            'ktp' => 'dokumen_ktp',
+            'kk' => 'dokumen_kk',
+            'pendukung' => 'dokumen_pendukung',
+            default => abort(404, 'Jenis dokumen tidak ditemukan.'),
+        };
+
+        $path = $pengajuan->{$field};
+
+        // Memastikan dokumen tersedia.
+        if (!$path || !Storage::disk('public')->exists($path)) {
+            abort(404, 'Dokumen tidak ditemukan.');
+        }
+
+        // Mendapatkan lokasi file.
+        $filePath = Storage::disk('public')->path($path);
+
+        // Memeriksa tipe file menggunakan fungsi PHP.
+        $mimeType = mime_content_type($filePath);
+
+        $allowedMimeTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+        ];
+
+        if (
+            $mimeType === false ||
+            !in_array($mimeType, $allowedMimeTypes, true)
+        ) {
+            abort(415, 'Format dokumen tidak didukung.');
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        $filename = "dokumen-{$jenis}.{$extension}";
+
+        // Mengirim file agar ditampilkan langsung, bukan diunduh.
+        return response()->file($filePath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
      * ADMIN: Memperbarui status dan catatan petugas.
      */
     public function adminUpdate(Request $request, string $id): JsonResponse
@@ -196,6 +250,38 @@ class BantuanController extends Controller
             'success' => true,
             'message' => 'Pengajuan bantuan berhasil diperbarui.',
             'data' => $pengajuan,
+        ]);
+    }
+
+    /**
+     * ADMIN: Menghapus pengajuan bantuan beserta riwayat dan dokumennya.
+     */
+    public function adminDestroy(string $id): JsonResponse
+    {
+        $pengajuan = PengajuanBantuan::findOrFail($id);
+
+        // Simpan lokasi dokumen sebelum data dihapus.
+        $dokumen = array_unique(array_filter([
+            $pengajuan->dokumen_ktp,
+            $pengajuan->dokumen_kk,
+            $pengajuan->dokumen_pendukung,
+        ]));
+
+        // Hapus riwayat dan data pengajuan dalam satu transaksi.
+        DB::transaction(function () use ($pengajuan) {
+            $pengajuan->riwayat()->delete();
+
+            $pengajuan->delete();
+        });
+
+        // Hapus dokumen setelah transaksi database berhasil.
+        foreach ($dokumen as $file) {
+            Storage::disk('public')->delete($file);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengajuan bantuan berhasil dihapus.',
         ]);
     }
 }

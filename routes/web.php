@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,7 @@ use App\Http\Controllers\PengaduanController;
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\BiKepegawaianController;
 use App\Http\Controllers\Admin\InformationController as AdminInformationController;
 use App\Http\Controllers\Admin\PengajuanBantuanController as AdminPengajuanBantuanController;
 use App\Http\Controllers\Admin\PengajuanLayananController as AdminPengajuanLayananController;
@@ -45,6 +47,7 @@ Route::get('/', function () {
     return view('welcome', compact('beritaAcaras'));
 })->name('home');
 
+
 /*
 |--------------------------------------------------------------------------
 | INFORMASI PUBLIK
@@ -60,6 +63,7 @@ Route::get('/informasi/{information}', [
     InformationController::class,
     'show'
 ])->name('information.show');
+
 
 /*
 |--------------------------------------------------------------------------
@@ -97,12 +101,15 @@ Route::prefix('admin')
     ->middleware('auth')
     ->group(function () {
 
-    //BERITA ACARA
-    
-Route::get('berita-acara/{beritaAcara}/download', [BeritaAcaraController::class, 'download'])
-    ->name('berita-acara.download');
+        // BERITA ACARA
 
-Route::resource('berita-acara', BeritaAcaraController::class);
+        Route::get('berita-acara/{beritaAcara}/download', [
+            BeritaAcaraController::class,
+            'download'
+        ])->name('berita-acara.download');
+
+        Route::resource('berita-acara', BeritaAcaraController::class);
+
 
         /*
         |--------------------------------------------------------------------------
@@ -114,6 +121,18 @@ Route::resource('berita-acara', BeritaAcaraController::class);
             AdminDashboardController::class,
             'index'
         ])->name('dashboard');
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | BUSINESS INTELLIGENCE KEPEGAWAIAN
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/bi-kepegawaian', [
+            BiKepegawaianController::class,
+            'index'
+        ])->name('bi-kepegawaian.index');
 
 
         /*
@@ -159,8 +178,6 @@ Route::resource('berita-acara', BeritaAcaraController::class);
         |--------------------------------------------------------------------------
         */
 
-
-
         // DATA KEPEGAWAIAN - KHUSUS ADMIN
 
         Route::get('/informasi', [
@@ -172,6 +189,13 @@ Route::resource('berita-acara', BeritaAcaraController::class);
             AdminInformationController::class,
             'create'
         ])->name('informasi.create');
+
+        // DETAIL PEGAWAI
+
+        Route::get('/informasi/{informasi}', [
+            AdminInformationController::class,
+            'show'
+        ])->name('informasi.show');
 
         Route::post('/informasi', [
             AdminInformationController::class,
@@ -197,7 +221,6 @@ Route::resource('berita-acara', BeritaAcaraController::class);
             AdminInformationController::class,
             'destroy'
         ])->name('informasi.destroy');
-
 
 
         /*
@@ -295,7 +318,9 @@ Route::resource('berita-acara', BeritaAcaraController::class);
         Route::get('/monitoring/layanan-online', [
             MonitoringController::class,
             'layanan'
-        ])->name('monitoring.layanan');
+        ])
+        ->middleware('role:super_admin')
+        ->name('monitoring.layanan');
 
         Route::get('/monitoring/pengaduan', [
             MonitoringController::class,
@@ -385,4 +410,3 @@ Route::post('/pengaduan', [
     PengaduanController::class,
     'store'
 ])->name('pengaduan.store');
-
